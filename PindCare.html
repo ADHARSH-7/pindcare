@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pind Care – Rural Telemedicine MVP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --grad: radial-gradient(1200px 600px at 10% -10%, rgba(180,255,214,0.55), transparent 45%),
+              radial-gradient(900px 600px at 110% 10%, rgba(255,251,179,0.6), transparent 40%),
+              linear-gradient(180deg, #f6fff6 0%, #f8fff0 40%, #f5fff9 100%);
+      --brand:#22c55e;
+      --ink:#0b3b2e;
+    }
+    html,body{height:100%}
+    body{font-family:'Outfit',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--grad)}
+    .card{background:rgba(255,255,255,0.9);backdrop-filter:blur(8px)}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;padding:.7rem 1rem;font-weight:600;transition:all .2s ease;box-shadow:0 6px 16px rgba(34,197,94,0.18)}
+    .btn-primary{background:linear-gradient(135deg,#22c55e,#86efac);color:#05321f}
+    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(34,197,94,0.28)}
+    .btn-ghost{background:rgba(255,255,255,0.7);color:#064e3b;border:1px solid rgba(6,78,59,.15)}
+    .pill{padding:.35rem .7rem;border-radius:999px;font-size:.8rem;background:#eafff2;color:#065f46;font-weight:700}
+    .badge{background:#ecfeff;color:#0e7490;border:1px solid #cffafe;border-radius:999px;padding:.25rem .55rem;font-size:.75rem;font-weight:800}
+    .shadow-soft{box-shadow:0 10px 30px rgba(0,0,0,0.06)}
+    .section{padding:2rem 1rem}
+    .nav-btn[aria-current="page"]{background:#065f46;color:#ecfeff}
+    .lang-btn[aria-pressed="true"]{background:#065f46;color:#ecfeff}
+    .toast{animation: slideUp .25s ease}
+    @keyframes slideUp{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)}}
+    .mode-chip.online{background:#dcfce7;color:#065f46;border-color:#bbf7d0}
+    .mode-chip.offline{background:#fef3c7;color:#92400e;border-color:#fde68a}
+    .traffic{border-radius:999px; padding:.2rem .55rem; font-weight:700; font-size:.75rem}
+    .traffic.green{background:#dcfce7;color:#065f46;border:1px solid #bbf7d0}
+    .traffic.yellow{background:#fef9c3;color:#854d0e;border:1px solid #fde68a}
+    .traffic.red{background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca}
+    .hero-grad{
+      background:
+        radial-gradient(800px 300px at 80% -10%, rgba(125, 211, 252, .25), transparent 60%),
+        radial-gradient(1000px 400px at 10% -20%, rgba(187, 247, 208, .5), transparent 60%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Toasts -->
+  <div id="toasts" class="fixed top-4 right-4 z-50 space-y-3"></div>
+
+  <!-- Header -->
+  <header class="w-full">
+    <div class="max-w-7xl mx-auto px-5 py-5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div aria-hidden="true" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-600 grid place-items-center shadow-soft">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-7 h-7">
+            <path d="M48 8c-9 4-14 11-16 20-2-9-7-16-16-20 2 22 12 34 16 38 4-4 14-16 16-38z" fill="#064e3b"/>
+            <circle cx="32" cy="56" r="6" fill="#22c55e"/>
+          </svg>
+        </div>
+        <div>
+          <div class="text-2xl font-extrabold tracking-tight">Pind Care</div>
+          <div class="text-sm text-emerald-900/80" data-i18n="tagline">Your Pocket Wellness & Telemedicine Guide</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline pill">Demo</span>
+        <div class="hidden sm:flex items-center gap-1 bg-white/70 border border-emerald-900/10 rounded-full p-1">
+          <button class="lang-btn pill" data-lang="en" aria-pressed="true">English</button>
+          <button class="lang-btn pill" data-lang="hi">हिन्दी</button>
+          <button class="lang-btn pill" data-lang="pa">ਪੰਜਾਬੀ</button>
+        </div>
+        <button class="btn btn-primary" data-nav="tele">
+          👩‍⚕️ <span data-i18n="startConsult">Start Teleconsultation</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nav -->
+  <nav class="w-full">
+    <div class="max-w-7xl mx-auto px-5 pb-3 flex flex-wrap gap-2">
+      <button class="nav-btn pill" data-nav="home" aria-current="page">🏠 <span data-i18n="navHome">Home</span></button>
+      <button class="nav-btn pill" data-nav="tele">📞 <span data-i18n="navTele">Teleconsult</span></button>
+      <button class="nav-btn pill" data-nav="records">📁 <span data-i18n="navRecords">Records</span></button>
+      <button class="nav-btn pill" data-nav="pharmacy">💊 <span data-i18n="navPharmacy">Pharmacy</span></button>
+      <button class="nav-btn pill" data-nav="symptom">🩺 <span data-i18n="navSymptom">Symptom Check</span></button>
+      <button class="nav-btn pill" data-nav="settings">⚙️ <span data-i18n="navSettings">Settings</span></button>
+    </div>
+  </nav>
+
+  <!-- Screens -->
+  <main class="flex-1">
+    <!-- Home -->
+    <section data-screen="home" class="section">
+      <div class="max-w-7xl mx-auto px-5 grid md:grid-cols-2 gap-8 items-center hero-grad card rounded-3xl p-6 shadow-soft">
+        <div>
+          <div class="inline-flex items-center gap-2 mb-3">
+            <span class="badge">🌿 Ayurveda</span>
+            <span class="badge">🤖 Symptom Checker</span>
+            <span class="badge">📱 Telemedicine</span>
+          </div>
+          <h1 class="text-4xl md:text-5xl font-extrabold leading-tight mb-3" data-i18n="heroTitle">
+            Wellness care for every day, anywhere
+          </h1>
+          <p class="text-emerald-950/85 text-lg mb-5" data-i18n="heroSub">
+            Quick tips, home remedies, and doctor calls that even work on low internet.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button class="btn btn-primary" data-nav="tele">👩‍⚕️ <span data-i18n="startConsult">Start Teleconsultation</span></button>
+            <button class="btn btn-ghost" data-nav="symptom">🩺 <span data-i18n="quickCheck">Quick Symptom Check</span></button>
+            <button class="btn btn-ghost" data-nav="pharmacy">💊 <span data-i18n="checkStock">Check Medicine Stock</span></button>
+          </div>
+          <div class="mt-6 flex gap-2 items-center text-emerald-900/80">
+            <span class="pill">🌍 <span data-i18n="multiLang">Multilingual: EN | HI | PA</span></span>
+            <span id="modeChip" class="pill mode-chip online" title="Network mode">🌐 <span data-i18n="modeOnline">Online Mode</span></span>
+          </div>
+        </div>
+        <div class="grid gap-4">
+          <div class="card rounded-3xl p-5">
+            <div class="font-semibold mb-2" data-i18n="feedTitle">Daily Health Feed</div>
+            <div class="flex gap-2 mb-2">
+              <button id="prevFeed" class="pill">⬅️</button>
+              <button id="nextFeed" class="pill">➡️</button>
+            </div>
+            <div id="feedText" class="text-lg min-h-[2.5rem]"></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="card rounded-2xl p-4">
+              <div class="text-sm text-emerald-900/70 mb-2" data-i18n="ayurSec">Ayurvedic Tips</div>
+              <ul id="ayurList" class="space-y-2 text-emerald-950/90"></ul>
+            </div>
+            <div class="card rounded-2xl p-4">
+              <div class="text-sm text-emerald-900/70 mb-2" data-i18n="homeRem">Home Remedies</div>
+              <ul id="homeList" class="space-y-2 text-emerald-950/90"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teleconsult -->
+    <section data-screen="tele" class="section hidden">
+      <div class="max-w-5xl mx-auto px-5 grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 card rounded-3xl p-6 shadow-soft">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-2xl font-extrabold" data-i18n="teleTitle">Start a Teleconsultation</h2>
+            <span class="badge">📶 <span data-i18n="lowData">Low-data Friendly</span></span>
+          </div>
+          <p class="text-emerald-900/80 mb-4" data-i18n="teleNote">This is a demo. Pick a method below to simulate a call.</p>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <button class="btn btn-primary justify-center" data-call="video">🎦 <span data-i18n="video">Video</span></button>
+            <button class="btn btn-ghost justify-center" data-call="audio">🎧 <span data-i18n="audio">Audio</span></button>
+            <button class="btn btn-ghost justify-center" data-call="chat">💬 <span data-i18n="chat">Chat</span></button>
+          </div>
+          <div class="mt-4 flex items-center gap-2">
+            <button id="toggleOffline" class="pill">🛰️ <span data-i18n="simulate">Simulate Offline</span></button>
+            <span class="text-sm text-emerald-900/70" data-i18n="teleHint">If offline, use audio or schedule a callback.</span>
+          </div>
+          <div id="callStatus" class="mt-4 hidden p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900/90"></div>
+        </div>
+        <div class="card rounded-3xl p-6 shadow-soft">
+          <div class="font-semibold mb-2" data-i18n="queueTitle">Availability</div>
+          <div class="flex items-center justify-between mb-2">
+            <span>👩‍⚕️ Dr. A (GP)</span><span class="traffic green">Online</span>
+          </div>
+          <div class="flex items-center justify-between mb-2">
+            <span>👨‍⚕️ Dr. H (Ayur)</span><span class="traffic yellow">Busy</span>
+          </div>
+          <div class="flex items-center justify-between mb-2">
+            <span>👩‍⚕️ Dr. M (Derm)</span><span class="traffic red">Offline</span>
+          </div>
+          <button class="btn btn-ghost w-full mt-3" id="btnSchedule">⏱️ <span data-i18n="scheduleCallback">Schedule callback</span></button>
+          <div id="scheduleMsg" class="text-sm text-emerald-900/80 mt-2 hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Records -->
+    <section data-screen="records" class="section hidden">
+      <div class="max-w-6xl mx-auto px-5 grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 card rounded-3xl p-6 shadow-soft">
+          <h2 class="text-2xl font-extrabold mb-4" data-i18n="recordsTitle">My Health Records (Offline)</h2>
+          <form id="recordForm" class="grid sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-1">
+              <label class="text-sm text-emerald-900/70" data-i18n="formVisitDate">Visit date</label>
+              <input type="date" required class="w-full rounded-xl border border-emerald-900/10 bg-white/90 px-4 py-2 outline-none focus:ring-2 focus:ring-emerald-300"/>
+            </div>
+            <div class="sm:col-span-1">
+              <label class="text-sm text-emerald-900/70" data-i18n="formDoctor">Doctor/Clinic</label>
+              <input type="text" placeholder="Dr. Name" required class="w-full rounded-xl border border-emerald-900/10 bg-white/90 px-4 py-2 outline-none focus:ring-2 focus:ring-emerald-300"/>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-sm text-emerald-900/70" data-i18n="formNotes">Notes</label>
+              <textarea rows="3" placeholder="Symptoms, diagnosis..." class="w-full rounded-xl border border-emerald-900/10 bg-white/90 px-4 py-2 outline-none focus:ring-2 focus:ring-emerald-300"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-sm text-emerald-900/70" data-i18n="formRx">Prescription</label>
+              <textarea rows="2" placeholder="Medicines, dosage..." class="w-full rounded-xl border border-emerald-900/10 bg-white/90 px-4 py-2 outline-none focus:ring-2 focus:ring-emerald-300"></textarea>
+            </div>
+            <div class="sm:col-span-2 flex gap-3">
+              <button class="btn btn-primary" type="submit">💾 <span data-i18n="saveOffline">Save Offline</span></button>
+              <button class="btn btn-ghost" id="btnExport">⬇️ <span data-i18n="exportJSON">Export</span></button>
+              <button class="btn btn-ghost" id="btnClear">🗑️ <span data-i18n="clearAll">Clear All</span></button>
+            </div>
+          </form>
+        </div>
+        <div class="card rounded-3xl p-6 shadow-soft">
+          <div class="flex items-center justify-between mb-3">
+            <div class="font-semibold" data-i18n="storedRecords">Stored Records</div>
+            <span class="badge">📴 Offline</span>
+          </div>
+          <div id="recordsList" class="space-y-2 text-emerald-950/90"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pharmacy -->
+    <section data-screen="pharmacy" class="section hidden">
+      <div class="max-w-6xl mx-auto px-5 card rounded-3xl p-6 shadow-soft">
+        <div class="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
+          <div>
+            <h2 class="text-2xl font-extrabold" data-i18n="pharmacyTitle">Pharmacy Stock Board</h2>
+            <p class="text-emerald-900/80" data-i18n="pharmacyLead">Real-time style updates for key medicines near you.</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="medSearch" type="text" class="rounded-xl border border-emerald-900/10 bg-white/90 px-4 py-2 outline-none focus:ring-2 focus:ring-emerald-300" placeholder="Search medicine...">
+            <button class="btn btn-primary" id="btnRefresh">🔄 <span data-i18n="refresh">Refresh</span></button>
+          </div>
+        </div>
+        <div class="mt-4 grid md:grid-cols-2 lg:grid-cols-3 gap-4" id="pharmacyGrid"></div>
+        <div class="text-xs text-emerald-900/70 mt-3" data-i18n="pharmacyNote">This is a safe demo. Stock is simulated to show the experience.</div>
+      </div>
+    </section>
+
+    <!-- Symptom Checker -->
+    <section data-screen="symptom" class="section hidden">
+      <div class="max-w-6xl mx-auto px-5 grid lg:grid-cols-3 gap-6">
+        <div class="card rounded-3xl p-6 shadow-soft">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xl font-bold" data-i18n="symptomTitle">AI Symptom Checker</h2>
+            <span class="badge">🤖</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="pill w-full text-left symptom-btn" data-symptom="fever">🤒 Fever</button>
+            <button class="pill w-full text-left symptom-btn" data-symptom="cough">🤧 Cough</button>
+            <button class="pill w-full text-left symptom-btn" data-symptom="headache">🤕 Headache</button>
+            <button class="pill w-full text-left symptom-btn" data-symptom="stomach">🤢 Stomach Pain</button>
+            <button class="pill w-full text-left symptom-btn" data-symptom="other">❓ Other</button>
+          </div>
+          <div class="mt-3 text-xs text-emerald-900/70" data-i18n="symptomHint">Basic tips online, advanced steps offline. For emergencies, seek care immediately.</div>
+        </div>
+        <div class="card rounded-3xl p-6 shadow-soft">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-semibold" data-i18n="onlineBasic">Online Guidance (Basic)</div>
+            <span class="badge">🌐</span>
+          </div>
+          <ul id="onlineGuide" class="space-y-2 text-emerald-950/90"></ul>
+        </div>
+        <div class="card rounded-3xl p-6 shadow-soft">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-semibold" data-i18n="offlineAdvanced">Offline Guidance (Advanced)</div>
+            <span class="badge">📴</span>
+          </div>
+          <ul id="offlineGuide" class="space-y-2 text-emerald-950/90"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section data-screen="settings" class="section hidden">
+      <div class="max-w-4xl mx-auto px-5 card rounded-3xl p-6 shadow-soft">
+        <h2 class="text-2xl font-extrabold mb-4" data-i18n="settingsTitle">Settings</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="card rounded-2xl p-4">
+            <div class="font-semibold mb-2" data-i18n="langTitle">Language</div>
+            <div class="flex gap-2">
+              <button class="lang-btn pill" data-lang="en" aria-pressed="true">English</button>
+              <button class="lang-btn pill" data-lang="hi">हिन्दी</button>
+              <button class="lang-btn pill" data-lang="pa">ਪੰਜਾਬੀ</button>
+            </div>
+          </div>
+          <div class="card rounded-2xl p-4">
+            <div class="font-semibold mb-2" data-i18n="networkTitle">Network</div>
+            <button id="toggleOffline2" class="pill">🛰️ <span data-i18n="simulate">Simulate Offline</span></button>
+            <div class="text-sm text-emerald-900/70 mt-2" data-i18n="networkHint">Offline mode lets you preview how the app works with low or no internet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto">
+    <div class="max-w-7xl mx-auto px-5 py-8 text-center text-emerald-900/70">
+      <div class="mb-2 font-semibold">Pind Care</div>
+      <div class="text-sm" data-i18n="disclaimer">This is a friendly demo for wellness education. Teleconsult and stock features here are sample-only.</div>
+      <div class="mt-3">
+        <a href="https://www.who.int" target="_blank" rel="noopener noreferrer" class="pill">🌐 WHO</a>
+        <a href="https://www.mohfw.gov.in" target="_blank" rel="noopener noreferrer" class="pill">🇮🇳 MoHFW</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Small helper
+    const $ = (s, p=document)=>p.querySelector(s);
+    const $$ = (s, p=document)=>Array.from(p.querySelectorAll(s));
+    function toast(msg){
+      const wrap = $('#toasts'), node = document.createElement('div');
+      node.className = "toast card rounded-2xl p-3 border border-emerald-900/10 text-emerald-950/90";
+      node.textContent = msg;
+      wrap.appendChild(node);
+      setTimeout(()=>{ node.style.opacity='0'; node.style.transform='translateY(-6px)'; }, 2600);
+      setTimeout(()=> node.remove(), 3000);
+    }
+
+    // i18n
+    const i18n = {
+      en: {
+        tagline:"Your Pocket Wellness & Telemedicine Guide",
+        startConsult:"Start Teleconsultation",
+        navHome:"Home", navTele:"Teleconsult", navRecords:"Records", navPharmacy:"Pharmacy", navSymptom:"Symptom Check", navSettings:"Settings",
+        heroTitle:"Wellness care for every day, anywhere",
+        heroSub:"Quick tips, home remedies, and doctor calls that even work on low internet.",
+        quickCheck:"Quick Symptom Check",
+        checkStock:"Check Medicine Stock",
+        multiLang:"Multilingual: EN | HI | PA",
+        modeOnline:"Online Mode", modeOffline:"Offline Mode", simulate:"Simulate Offline",
+        feedTitle:"Daily Health Feed",
+        ayurSec:"Ayurvedic Tips", homeRem:"Home Remedies",
+        teleTitle:"Start a Teleconsultation", teleNote:"This is a demo. Pick a method below to simulate a call.",
+        lowData:"Low-data Friendly", video:"Video", audio:"Audio", chat:"Chat",
+        teleHint:"If offline, use audio or schedule a callback.",
+        queueTitle:"Availability", scheduleCallback:"Schedule callback",
+        recordsTitle:"My Health Records (Offline)",
+        formVisitDate:"Visit date", formDoctor:"Doctor/Clinic", formNotes:"Notes", formRx:"Prescription",
+        saveOffline:"Save Offline", exportJSON:"Export", clearAll:"Clear All", storedRecords:"Stored Records",
+        pharmacyTitle:"Pharmacy Stock Board", pharmacyLead:"Real-time style updates for key medicines near you.",
+        refresh:"Refresh", pharmacyNote:"This is a safe demo. Stock is simulated to show the experience.",
+        symptomTitle:"AI Symptom Checker", symptomHint:"Basic tips online, advanced steps offline. For emergencies, seek care immediately.",
+        onlineBasic:"Online Guidance (Basic)", offlineAdvanced:"Offline Guidance (Advanced)",
+        settingsTitle:"Settings", langTitle:"Language", networkTitle:"Network", networkHint:"Offline mode lets you preview how the app works with low or no internet.",
+        disclaimer:"This is a friendly demo for wellness education. Teleconsult and stock features here are sample-only."
+      },
+      hi: {
+        tagline:"आपका पॉकेट वेलनेस व टेलीमेडिसिन गाइड",
+        startConsult:"टेली-कंसल्ट शुरू करें",
+        navHome:"होम", navTele:"टेली-कंसल्ट", navRecords:"रिकॉर्ड्स", navPharmacy:"फार्मेसी", navSymptom:"लक्षण जाँच", navSettings:"सेटिंग्स",
+        heroTitle:"हर दिन, हर जगह के लिए वेलनेस केयर",
+        heroSub:"त्वरित टिप्स, घरेलू नुस्खे और कम इंटरनेट में भी डॉक्टर कॉल।",
+        quickCheck:"जल्दी लक्षण जाँच",
+        checkStock:"दवा उपलब्धता देखें",
+        multiLang:"बहुभाषी: EN | HI | PA",
+        modeOnline:"ऑनलाइन मोड", modeOffline:"ऑफलाइन मोड", simulate:"ऑफलाइन सिमुलेट करें",
+        feedTitle:"दैनिक स्वास्थ्य फ़ीड",
+        ayurSec:"आयुर्वेदिक टिप्स", homeRem:"घरेलू नुस्खे",
+        teleTitle:"टेली-कंसल्टेशन शुरू करें", teleNote:"यह डेमो है। नीचे तरीका चुनकर कॉल सिमुलेट करें।",
+        lowData:"कम डाटा अनुकूल", video:"वीडियो", audio:"ऑडियो", chat:"चैट",
+        teleHint:"ऑफलाइन होने पर ऑडियो या कॉल-बैक शेड्यूल करें।",
+        queueTitle:"उपलब्धता", scheduleCallback:"कॉल-बैक शेड्यूल करें",
+        recordsTitle:"मेरे स्वास्थ्य रिकॉर्ड (ऑफलाइन)",
+        formVisitDate:"तारीख", formDoctor:"डॉक्टर/क्लिनिक", formNotes:"नोट्स", formRx:"प्रिस्क्रिप्शन",
+        saveOffline:"ऑफलाइन सेव", exportJSON:"एक्सपोर्ट", clearAll:"सब साफ करें", storedRecords:"सहेजे रिकॉर्ड",
+        pharmacyTitle:"फार्मेसी स्टॉक बोर्ड", pharmacyLead:"पास की दवाओं की उपलब्धता का त्वरित दृश्य।",
+        refresh:"रिफ्रेश", pharmacyNote:"यह सुरक्षित डेमो है। स्टॉक अनुभव दिखाने हेतु सिमुलेटेड है।",
+        symptomTitle:"एआई लक्षण चेकर", symptomHint:"ऑनलाइन बेसिक, ऑफलाइन एडवांस सलाह। आपातकाल में तुरंत सहायता लें।",
+        onlineBasic:"ऑनलाइन मार्गदर्शन (बेसिक)", offlineAdvanced:"ऑफलाइन मार्गदर्शन (एडवांस)",
+        settingsTitle:"सेटिंग्स", langTitle:"भाषा", networkTitle:"नेटवर्क", networkHint:"ऑफलाइन मोड कम/बिना इंटरनेट में ऐप का अनुभव दिखाता है।",
+        disclaimer:"यह वेलनेस शिक्षा हेतु डेमो है। टेली-कंसल्ट व स्टॉक फीचर नमूना मात्र हैं।"
+      },
+      pa: {
+        tagline:"ਤੁਹਾਡਾ ਪਾਕੇਟ ਵੈਲਨੈੱਸ ਤੇ ਟੈਲੀਮੇਡਿਸਿਨ ਗਾਈਡ",
+        startConsult:"ਟੈਲੀਕੰਸਲਟ ਸ਼ੁਰੂ ਕਰੋ",
+        navHome:"ਘਰ", navTele:"ਟੈਲੀਕੰਸਲਟ", navRecords:"ਰਿਕਾਰਡ", navPharmacy:"ਫਾਰਮੇਸੀ", navSymptom:"ਲੱਛਣ ਚੈਕ", navSettings:"ਸੈਟਿੰਗਾਂ",
+        heroTitle:"ਹਰ ਦਿਨ, ਹਰ ਥਾਂ ਲਈ ਵੈਲਨੈੱਸ ਕੇਅਰ",
+        heroSub:"ਤੁਰੰਤ ਟਿਪਾਂ, ਘਰੇਲੂ ਨੁਸਖੇ, ਤੇ ਘੱਟ ਇੰਟਰਨੈਟ ‘ਤੇ ਵੀ ਡਾਕਟਰ ਕਾਲ।",
+        quickCheck:"ਝਟ-ਪਟ ਲੱਛਣ ਚੈਕ",
+        checkStock:"ਦਵਾ ਸਟਾਕ ਚੈੱਕ ਕਰੋ",
+        multiLang:"ਬਹੁਭਾਸ਼ੀ: EN | HI | PA",
+        modeOnline:"ਆਨਲਾਈਨ ਮੋਡ", modeOffline:"ਆਫਲਾਈਨ ਮੋਡ", simulate:"ਆਫਲਾਈਨ ਸਿਮੂਲੇਟ ਕਰੋ",
+        feedTitle:"ਰੋਜ਼ਾਨਾ ਸਿਹਤ ਫੀਡ",
+        ayurSec:"ਆਯੁਰਵੇਦਿਕ ਟਿਪਸ", homeRem:"ਘਰੇਲੂ ਨੁਸਖੇ",
+        teleTitle:"ਟੈਲੀਕੰਸਲਟੇਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ", teleNote:"ਇਹ ਡੇਮੋ ਹੈ। ਹੇਠਾਂ ਤਰੀਕਾ ਚੁਣਕੇ ਕਾਲ ਦਿਖਾਵਟੀ ਹੈ।",
+        lowData:"ਘੱਟ ਡਾਟਾ ਉਪਯੋਗ", video:"ਵੀਡੀਓ", audio:"ਆਡੀਓ", chat:"ਚੈਟ",
+        teleHint:"ਆਫਲਾਈਨ ਵਿੱਚ ਆਡੀਓ ਜਾਂ ਕਾਲ-ਬੈਕ ਵਰਤੋ।",
+        queueTitle:"ਉਪਲਬਧਤਾ", scheduleCallback:"ਕਾਲ-ਬੈਕ ਸ਼ਡਿਊਲ",
+        recordsTitle:"ਮੇਰੇ ਸਿਹਤ ਰਿਕਾਰਡ (ਆਫਲਾਈਨ)",
+        formVisitDate:"ਮੁਲਾਕਾਤ ਮਿਤੀ", formDoctor:"ਡਾਕਟਰ/ਕਲਿਨਿਕ", formNotes:"ਨੋਟਸ", formRx:"ਦਵਾਈਆਂ",
+        saveOffline:"ਆਫਲਾਈਨ ਸੇਵ", exportJSON:"ਐਕਸਪੋਰਟ", clearAll:"ਸਭ ਮਿਟਾਓ", storedRecords:"ਸੰਭਾਲੇ ਰਿਕਾਰਡ",
+        pharmacyTitle:"ਫਾਰਮੇਸੀ ਸਟਾਕ ਬੋਰਡ", pharmacyLead:"ਨੇੜੇ ਦਵਾਈਆਂ ਦੀ ਉਪਲਬਧਤਾ ਦਾ ਸੌਖਾ ਦਰਸ਼ਨ।",
+        refresh:"ਤਾਜ਼ਾ ਕਰੋ", pharmacyNote:"ਇਹ ਸੁਰੱਖਿਅਤ ਡੇਮੋ ਹੈ। ਸਟਾਕ ਦਿਖਾਉਣ ਲਈ ਸਿਮੂਲੇਟ ਕੀਤਾ ਗਿਆ ਹੈ।",
+        symptomTitle:"ਏਆਈ ਲੱਛਣ ਚੈਕਰ", symptomHint:"ਆਨਲਾਈਨ ਬੇਸਿਕ, ਆਫਲਾਈਨ ਉੱਨਤ ਸਲਾਹ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ ਤੁਰੰਤ ਸਹਾਇਤਾ ਲਵੋ।",
+        onlineBasic:"ਆਨਲਾਈਨ ਮਦਦ (ਬੇਸਿਕ)", offlineAdvanced:"ਆਫਲਾਈਨ ਮਦਦ (ਉੱਨਤ)",
+        settingsTitle:"ਸੈਟਿੰਗਾਂ", langTitle:"ਭਾਸ਼ਾ", networkTitle:"ਨੈੱਟਵਰਕ", networkHint:"ਆਫਲਾਈਨ ਮੋਡ ਘੱਟ/ਬਿਨਾਂ ਇੰਟਰਨੈਟ ਦੇ ਤਜਰਬੇ ਲਈ ਹੈ।",
+        disclaimer:"ਇਹ ਵੈਲਨੈੱਸ ਸਿੱਖਿਆ ਲਈ ਡੇਮੋ ਹੈ। ਟੈਲੀਕੰਸਲਟ ਤੇ ਸਟਾਕ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਨਮੂਨਾ ਹਨ।"
+      }
+    };
+
+    // App state
+    let currentLang = localStorage.getItem('hm_lang') || 'en';
+    let forceOffline = localStorage.getItem('hm_offline') === '1';
+
+    // Network mode display
+    function isOnline(){ return navigator.onLine && !forceOffline; }
+    function updateNetworkMode(){
+      $$('#modeChip').forEach(chip=>{
+        if(isOnline()){
+          chip.classList.add('online'); chip.classList.remove('offline');
+          chip.innerHTML = "🌐 " + (i18n[currentLang].modeOnline || "Online Mode");
+        } else {
+          chip.classList.add('offline'); chip.classList.remove('online');
+          chip.innerHTML = "📴 " + (i18n[currentLang].modeOffline || "Offline Mode");
+        }
+      });
+    }
+    window.addEventListener('online', updateNetworkMode);
+    window.addEventListener('offline', updateNetworkMode);
+
+    // Navigation
+    function showScreen(key){
+      $$('[data-screen]').forEach(s => s.classList.add('hidden'));
+      const screen = $(`[data-screen="${key}"]`);
+      if(screen){ screen.classList.remove('hidden'); }
+      $$('.nav-btn').forEach(b=> b.setAttribute('aria-current', b.dataset.nav === key ? 'page' : 'false'));
+      // Update feed visibility transitions if on home
+      if(key==='home') updateFeed();
+      // Scroll to top
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+    $$('.nav-btn, [data-nav]').forEach(btn=>{
+      btn.addEventListener('click', (e)=> {
+        e.preventDefault();
+        const key = btn.dataset.nav;
+        if(key) showScreen(key);
+      });
+    });
+
+    // Language
+    function applyLang(lang){
+      currentLang = lang;
+      localStorage.setItem('hm_lang', lang);
+      $$('.lang-btn').forEach(b=> b.setAttribute('aria-pressed', b.dataset.lang===lang ? 'true':'false'));
+      $$('[data-i18n]').forEach(el=>{
+        const key = el.getAttribute('data-i18n');
+        el.textContent = i18n[lang][key] || i18n.en[key] || el.textContent;
+      });
+      // Refill lists with small samples
+      renderList('#ayurList', samples[lang].ayur);
+      renderList('#homeList', samples[lang].home);
+      // Rebuild guides for current symptom
+      selectSymptom(currentSymptom || 'fever');
+      // Update network chip labels
+      updateNetworkMode();
+    }
+    $$('.lang-btn').forEach(btn=> btn.addEventListener('click', ()=> applyLang(btn.dataset.lang)));
+
+    // Samples for Home
+    const samples = {
+      en:{ ayur:["🍵 Tulsi tea boosts immunity.","🥛 Turmeric milk before bed helps sleep."],
+           home:["🤧 Ginger + honey soothes cough.","🌬️ Steam inhalation helps cold."]},
+      hi:{ ayur:["🍵 तुलसी चाय प्रतिरक्षा बढ़ाती है।","🥛 हल्दी दूध नींद में सहायक।"],
+           home:["🤧 अदरक+शहद खाँसी में राहत।","🌬️ भाप लेना सुकून देता है।"]},
+      pa:{ ayur:["🍵 ਤੁਲਸੀ ਚਾਹ ਰੋਗ-ਪ੍ਰਤੀਰੋਧ ਵਧਾਏ।","🥛 ਹਲਦੀ ਦੁੱਧ ਨੀਂਦ ਲਈ ਚੰਗਾ।"],
+           home:["🤧 ਅਦਰਕ+ਸ਼ਹਿਦ ਖੰਘ ਲਈ।","🌬️ ਭਾਪ ਜੁਕਾਮ ਵਿੱਚ ਰਾਹਤ।"]}
+    };
+    function renderList(selector, arr){
+      const ul = $(selector); ul.innerHTML='';
+      arr.forEach(t=>{
+        const li=document.createElement('li'); li.className="flex gap-2 items-start";
+        li.innerHTML=`<span class="mt-0.5">✅</span><span>${t}</span>`;
+        ul.appendChild(li);
+      });
+    }
+
+    // Feed
+    const feedData = {
+      en:["🍵 Try warm turmeric milk before bed.","🚶 Walk 20 mins after meals.","💧 Sip water every hour."],
+      hi:["🍵 सोने से पहले हल्दी दूध लें।","🚶 खाने के बाद 20 मिनट टहलें।","💧 हर घंटे थोड़ा पानी पिएँ।"],
+      pa:["🍵 ਸੁੱਤੋਂ ਪਹਿਲਾਂ ਹਲਦੀ ਦੁੱਧ ਪੀਓ।","🚶 ਖਾਣੇ ਤੋਂ ਬਾਅਦ 20 ਮਿੰਟ ਤੁਰੋ।","💧 ਹਰ ਘੰਟੇ ਪਾਣੀ ਪੀਓ।"]
+    };
+    let feedIndex = 0;
+    function updateFeed(){
+      const el = $('#feedText'); el.style.opacity=0;
+      setTimeout(()=>{ el.textContent = (feedData[currentLang]||feedData.en)[feedIndex]; el.style.opacity=1; },120);
+    }
+    $('#prevFeed').addEventListener('click', ()=>{ const list = feedData[currentLang]||feedData.en; feedIndex=(feedIndex-1+list.length)%list.length; updateFeed(); });
+    $('#nextFeed').addEventListener('click', ()=>{ const list = feedData[currentLang]||feedData.en; feedIndex=(feedIndex+1)%list.length; updateFeed(); });
+
+    // Teleconsult demo
+    function simulateCall(type){
+      const status = $('#callStatus');
+      status.classList.remove('hidden');
+      const labels = {video:i18n[currentLang].video, audio:i18n[currentLang].audio, chat:i18n[currentLang].chat};
+      status.textContent = `Connecting ${labels[type]}...`;
+      setTimeout(()=> {
+        status.textContent = isOnline() ? "Connected. This is a safe demo preview." : "Queued due to offline. We’ll try audio when online.";
+      }, 1200);
+      setTimeout(()=> status.textContent = "Call ended. Thanks for trying the demo!", 3600);
+    }
+    $$('[data-call]').forEach(btn=> btn.addEventListener('click', ()=> simulateCall(btn.dataset.call)));
+    $('#btnSchedule').addEventListener('click', ()=>{
+      const box = $('#scheduleMsg');
+      box.classList.remove('hidden');
+      box.textContent = "Callback scheduled in the next available slot. You'll get a prompt here.";
+      toast("✅ Callback scheduled");
+    });
+
+    // Offline toggle
+    function toggleOffline(){
+      forceOffline = !forceOffline;
+      localStorage.setItem('hm_offline', forceOffline ? '1':'0');
+      updateNetworkMode();
+      toast(forceOffline ? "📴 Offline simulated" : "🌐 Back online (simulated)");
+    }
+    $('#toggleOffline').addEventListener('click', toggleOffline);
+    $('#toggleOffline2').addEventListener('click', toggleOffline);
+
+    // Records: localStorage
+    const REC_KEY = 'hm_records_v1';
+    function loadRecords(){
+      try{ return JSON.parse(localStorage.getItem(REC_KEY) || '[]'); }catch{ return []; }
+    }
+    function saveRecords(arr){
+      localStorage.setItem(REC_KEY, JSON.stringify(arr));
+      renderRecords();
+    }
+    function renderRecords(){
+      const list = $('#recordsList'); list.innerHTML='';
+      const data = loadRecords();
+      if(data.length===0){
+        const empty=document.createElement('div');
+        empty.className="text-emerald-900/70";
+        empty.textContent="No records yet. Save your first visit to view it offline.";
+        list.appendChild(empty);
+        return;
+      }
+      data.forEach((r, idx)=>{
+        const row = document.createElement('div');
+        row.className = "flex items-start justify-between bg-white/80 border border-emerald-900/10 rounded-xl p-3";
+        row.innerHTML = `
+          <div class="pr-3">
+            <div class="font-semibold">${r.date || '—'} • ${r.doctor || '—'}</div>
+            <div class="text-sm text-emerald-900/80">${r.notes ? r.notes.slice(0,80) : ''}</div>
+            <div class="text-xs text-emerald-900/60 mt-1">${r.rx ? 'Rx: '+r.rx.slice(0,80) : ''}</div>
+          </div>
+          <div class="flex gap-2">
+            <button class="pill" data-view="${idx}">🔍 View</button>
+            <button class="pill" data-del="${idx}">🗑️ Delete</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+      $$('[data-del]', list).forEach(b=> b.addEventListener('click', ()=>{
+        const data = loadRecords(); data.splice(parseInt(b.dataset.del,10),1); saveRecords(data); toast("🗑️ Deleted");
+      }));
+      $$('[data-view]', list).forEach(b=> b.addEventListener('click', ()=>{
+        const r = loadRecords()[parseInt(b.dataset.view,10)];
+        alert(`Visit: ${r.date}\nDoctor: ${r.doctor}\nNotes: ${r.notes}\nRx: ${r.rx}`);
+      }));
+    }
+    $('#recordForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const [dateEl, docEl, notesEl, rxEl] = e.target.querySelectorAll('input, textarea');
+      const rec = {date: dateEl.value, doctor: docEl.value, notes: notesEl.value, rx: rxEl.value, savedAt: Date.now()};
+      const data = loadRecords(); data.unshift(rec); saveRecords(data);
+      e.target.reset(); toast("💾 Saved for offline");
+    });
+    $('#btnExport').addEventListener('click', (e)=>{
+      e.preventDefault();
+      const blob = new Blob([localStorage.getItem(REC_KEY) || '[]'], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'pindcare-records.json';
+      a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 500);
+    });
+    $('#btnClear').addEventListener('click', (e)=>{
+      e.preventDefault();
+      if(confirm("Clear all records saved offline?")){
+        localStorage.removeItem(REC_KEY); renderRecords(); toast("🗑️ All records cleared");
+      }
+    });
+
+    // Pharmacy stock demo
+    const pharmacies = [
+      {id:1, name:"Seva Medico, Nabha"},
+      {id:2, name:"Krishna Pharmacy, Patiala Rd"},
+      {id:3, name:"Aman Chemist, Village Kaler"}
+    ];
+    const meds = ["Paracetamol 500mg","ORS Sachet","Azithromycin 500mg","Cough Syrup","Cetirizine","Amoxicillin","Ibuprofen 200mg","Omeprazole 20mg","ORS Zinc","Vitamin C"];
+    function randomStatus(){ return ["green","yellow","red"][Math.floor(Math.random()*3)]; }
+    function buildStock(){
+      // stock: {med, rows:[{pharmacy, status}]}
+      return meds.map(m=> ({
+        med:m,
+        rows: pharmacies.map(p=> ({pharmacy:p.name, status: randomStatus()}))
+      }));
+    }
+    let stock = buildStock();
+    function renderPharmacy(filter=''){
+      const grid = $('#pharmacyGrid'); grid.innerHTML='';
+      const f = filter.trim().toLowerCase();
+      const items = stock.filter(x=> x.med.toLowerCase().includes(f));
+      if(items.length===0){
+        const empty=document.createElement('div'); empty.className="text-emerald-900/70";
+        empty.textContent="No matches. Try 'ORS' or 'Paracetamol'."; grid.appendChild(empty); return;
+      }
+      items.forEach(item=>{
+        const card = document.createElement('div');
+        card.className = "rounded-2xl border border-emerald-900/10 bg-white/80 p-4";
+        const rows = item.rows.map(r=> `<div class="flex items-center justify-between">
+            <span>${r.pharmacy}</span>
+            <span class="traffic ${r.status}">${r.status==='green'?'In Stock':r.status==='yellow'?'Low':'Out'}</span>
+          </div>`).join('');
+        card.innerHTML = `<div class="font-semibold mb-2">💊 ${item.med}</div>${rows}`;
+        grid.appendChild(card);
+      });
+    }
+    $('#btnRefresh').addEventListener('click', ()=>{
+      stock = buildStock();
+      renderPharmacy($('#medSearch').value);
+      toast("🔄 Stock refreshed");
+    });
+    $('#medSearch').addEventListener('input', ()=> renderPharmacy($('#medSearch').value));
+
+    // Symptom checker
+    const symptomDB = {
+      fever:{ basic:["Drink fluids (water/ORS) and rest.","Light clothing; avoid over-wrapping.","Paracetamol if safe for you.","Check temperature every 6–8 hours."],
+              advanced:["Temp >102°F for >2 days: seek care.","Red flags: stiff neck, confusion, breathing issues.","Lukewarm sponge bath (no ice).","Infants <3 months with fever: urgent care."] },
+      cough:{ basic:["Warm fluids: ginger + honey, soup.","Avoid smoke/dust; rest voice.","Simple throat lozenges may help.","If persistent >2 weeks, plan a consult."],
+              advanced:["Breathlessness or chest pain: urgent care.","High fever with cough: see a doctor.","Elevate head at night.","Avoid honey for children <1 year."] },
+      headache:{ basic:["Hydrate; dim lights; rest.","Limit screens for a while.","Gentle neck/temple massage.","OTC relief if safe for you."],
+                 advanced:["Sudden worst headache or injury: urgent care.","With fever/stiff neck/weakness: emergency.","Track triggers: sleep, meals, hydration.","Frequent episodes: schedule evaluation."] },
+      stomach:{ basic:["Small sips of water/ORS.","Light meals; avoid oily foods.","Ginger or ajwain tea may soothe.","Rest and monitor."],
+                advanced:["Severe pain, blood in vomit/black stools: emergency.","Right-lower pain with fever: care (appendix?).","Diarrhea with dehydration: ORS each loose stool.","Persistent >24–48h: consult."] },
+      other:{ basic:["Note symptom, duration, severity.","Rest, hydrate, avoid alcohol/smoking.","List medicines taken.","Prepare for teleconsult if needed."],
+              advanced:["Chest pain, stroke signs, severe breathlessness: emergency now.","Uncontrolled bleeding, seizures, severe dehydration: urgent care.","Keep a simple symptom log.","Use nearby doctor when possible."] }
+    };
+    let currentSymptom = 'fever';
+    function selectSymptom(key){
+      currentSymptom = key;
+      $$('.symptom-btn').forEach(b=> b.classList.toggle('nav-btn', b.dataset.symptom===key));
+      const o = $('#onlineGuide'), f = $('#offlineGuide');
+      o.innerHTML=''; f.innerHTML='';
+      symptomDB[key].basic.forEach(t=> {
+        const li=document.createElement('li'); li.className="flex gap-2"; li.innerHTML=`<span>✅</span><span>${t}</span>`; o.appendChild(li);
+      });
+      symptomDB[key].advanced.forEach(t=> {
+        const li=document.createElement('li'); li.className="flex gap-2"; li.innerHTML=`<span>🔎</span><span>${t}</span>`; f.appendChild(li);
+      });
+    }
+    $$('.symptom-btn').forEach(btn=> btn.addEventListener('click', ()=> selectSymptom(btn.dataset.symptom)));
+
+    // Init
+    function init(){
+      // Language, lists, feed
+      applyLang(currentLang);
+      feedIndex = 0; updateFeed();
+      // Records
+      renderRecords();
+      // Pharmacy
+      renderPharmacy();
+      // Symptom
+      selectSymptom('fever');
+      // Set initial screen
+      showScreen('home');
+      // Network
+      updateNetworkMode();
+    }
+    init();
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'981e93a153949a6f',t:'MTc1ODM0MjUxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
